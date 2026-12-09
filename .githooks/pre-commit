@@ -1,0 +1,13 @@
+#!/bin/sh
+# Generate a 500px-max thumbnail for images/{jerseys,misc}/* when it's missing
+# or when the full-res image is added/modified in this commit, then stage it.
+staged=$(git diff --cached --name-only --diff-filter=AM -- images/jerseys images/misc)
+for src in images/jerseys/* images/misc/*; do
+  [ -f "$src" ] || continue
+  dest="images/thumbs/${src#images/}"
+  if [ -f "$dest" ] && ! printf '%s\n' "$staged" | grep -qxF "$src"; then continue; fi
+  mkdir -p "$(dirname "$dest")"
+  magick "$src" -resize "500x500>" "$dest" || exit 1
+  git add "$dest"
+  echo "pre-commit: generated $dest"
+done
